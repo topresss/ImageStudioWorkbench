@@ -15,22 +15,22 @@
 </p>
 
 <p align="center">
-  <a href="https://china-luo.github.io/ImageStudioRemasteredVersion/">项目官网</a>
+  <a href="https://jackieluodev.github.io/ImageStudioRemasteredVersion/">项目官网</a>
   ·
-  <a href="https://china-luo.github.io/ImageStudioRemasteredVersion/app/">在线体验</a>
+  <a href="https://jackieluodev.github.io/ImageStudioRemasteredVersion/app/">在线体验</a>
   ·
-  <a href="https://github.com/china-luo/ImageStudioRemasteredVersion/releases/latest">下载 Windows 版</a>
+  <a href="https://github.com/jackieluodev/ImageStudioRemasteredVersion/releases/latest">下载 Windows 版</a>
   ·
-  <a href="https://github.com/china-luo/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml">部署记录</a>
+  <a href="https://github.com/jackieluodev/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml">部署记录</a>
   ·
-  <a href="https://github.com/china-luo/ImageStudioRemasteredVersion/issues">提交 Issue</a>
+  <a href="https://github.com/jackieluodev/ImageStudioRemasteredVersion/issues">提交 Issue</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/china-luo/ImageStudioRemasteredVersion/actions/workflows/ci.yml"><img src="https://github.com/china-luo/ImageStudioRemasteredVersion/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/china-luo/ImageStudioRemasteredVersion/releases/latest"><img src="https://img.shields.io/github/v/release/china-luo/ImageStudioRemasteredVersion?display_name=tag" alt="Latest release" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/china-luo/ImageStudioRemasteredVersion" alt="MIT License" /></a>
-  <a href="https://github.com/china-luo/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml"><img src="https://github.com/china-luo/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="GitHub Pages 部署" /></a>
+  <a href="https://github.com/jackieluodev/ImageStudioRemasteredVersion/actions/workflows/ci.yml"><img src="https://github.com/jackieluodev/ImageStudioRemasteredVersion/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/jackieluodev/ImageStudioRemasteredVersion/releases/latest"><img src="https://img.shields.io/github/v/release/jackieluodev/ImageStudioRemasteredVersion?display_name=tag" alt="Latest release" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/jackieluodev/ImageStudioRemasteredVersion" alt="MIT License" /></a>
+  <a href="https://github.com/jackieluodev/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml"><img src="https://github.com/jackieluodev/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="GitHub Pages 部署" /></a>
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5" />
 </p>
@@ -128,19 +128,19 @@
 
 ### 在线体验
 
-打开 [项目官网](https://china-luo.github.io/ImageStudioRemasteredVersion/) 了解完整工作流与版本说明，或直接进入 [GitHub Pages 在线工作台](https://china-luo.github.io/ImageStudioRemasteredVersion/app/)。
+打开 [项目官网](https://jackieluodev.github.io/ImageStudioRemasteredVersion/) 了解完整工作流与版本说明，或直接进入 [GitHub Pages 在线工作台](https://jackieluodev.github.io/ImageStudioRemasteredVersion/app/)。
 
 在线版是静态 Web 应用，浏览器会直接请求你配置的上游 API。上游接口需要允许 CORS；如果出现 `Failed to fetch`、跨域或网关限制，建议使用 Windows 桌面版或本地开发代理。
 
 ### Windows 桌面版
 
-从 [GitHub Releases](https://github.com/china-luo/ImageStudioRemasteredVersion/releases/latest) 下载最新 x64 安装包。桌面版通过 Electron 主进程使用受控网络通道，更适合日常生产、跨域受限接口和本地文件交付。
+从 [GitHub Releases](https://github.com/jackieluodev/ImageStudioRemasteredVersion/releases/latest) 下载最新 x64 安装包。桌面版通过 Electron 主进程使用受控网络通道，更适合日常生产、跨域受限接口和本地文件交付。
 
-本次版本：[**v2.0.7**](https://github.com/china-luo/ImageStudioRemasteredVersion/releases/tag/v2.0.7)
+本次版本：[**v2.0.7**](https://github.com/jackieluodev/ImageStudioRemasteredVersion/releases/tag/v2.0.7)
 
 ### 静态部署
 
-推送到 `main` 后，[GitHub Pages 工作流](https://github.com/china-luo/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml) 会运行测试、构建和部署。可在工作流运行记录查看进度，或在仓库首页右侧的 **Deployments** 栏查看 `github-pages` 环境。
+推送到 `main` 后，[GitHub Pages 工作流](https://github.com/jackieluodev/ImageStudioRemasteredVersion/actions/workflows/deploy-pages.yml) 会运行测试、构建和部署。可在工作流运行记录查看进度，或在仓库首页右侧的 **Deployments** 栏查看 `github-pages` 环境。
 
 仓库也提供 Vercel Deploy Hook、Cloudflare Assets 和 Docker 构建配置。静态托管本身不提供通用上游 API 代理；上游接口需允许 CORS，或自行提供同源代理。
 
@@ -196,7 +196,7 @@
 ### 本地开发
 
 ```bash
-git clone https://github.com/china-luo/ImageStudioRemasteredVersion.git
+git clone https://github.com/jackieluodev/ImageStudioRemasteredVersion.git
 cd ImageStudioRemasteredVersion
 npm ci
 npm run dev
@@ -299,4 +299,4 @@ git diff --check
 
 ## License
 
-[MIT](./LICENSE) © [china-luo](https://github.com/china-luo)
+[MIT](./LICENSE) © [jackieluodev](https://github.com/jackieluodev)
