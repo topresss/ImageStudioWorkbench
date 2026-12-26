@@ -53,7 +53,7 @@ export default function PlannerHistoryDrawer({
                       <span>{session.mode === 'aplus' ? 'A+ 图' : 'Listing 图'}</span>
                       <span>·</span>
                       <span>
-                        {session.platform === 'tiktok' ? 'TikTok' : getAmazonMarketplaceLabel(session.marketplaceId)}
+                        {session.platform === 'ozon' ? 'Ozon' : session.platform === 'tiktok' ? 'TikTok' : getAmazonMarketplaceLabel(session.marketplaceId)}
                       </span>
                       <span>·</span>
                       <span>

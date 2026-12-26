@@ -299,4 +299,10 @@ git diff --check
 
 ## License
 
-[MIT](./LICENSE) © [jackieluodev](https://github.com/jackieluodev)
+[MIT](./LICENSE) © [china-luo](https://github.com/china-luo)
+
+### Ozon 商品图工作台
+
+在商品图工作台的 **Amazon → TikTok → Ozon** 标签中选择 Ozon。粘贴商品名称、卖点、规格、实测尺寸和包装清单，上传真实参考图后，使用现有 AI 策划与生图 API 配置制作 8 张独立的俄文 3:4 商品图。支持风格板、单张/批量生成、历史恢复、项目定稿导出与 Ozon 任务筛选。主图默认无水印、无促销文字；缺少的尺寸不会编造。
+
+官方来源、核对边界、生成尺寸及人工成片检查见 [Ozon 俄罗斯站商品图规范](docs/knowledge/Ozon俄罗斯站商品图规范.md)。

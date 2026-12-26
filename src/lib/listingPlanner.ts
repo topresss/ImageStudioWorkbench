@@ -1,10 +1,11 @@
-﻿import type { AmazonImageKind, AmazonPromptDraft } from './amazonPrompt'
+import { OZON_IMAGE_RULES } from './ozonKnowledge'
+import type { AmazonImageKind, AmazonPromptDraft } from './amazonPrompt'
 import type { AmazonStyleDensityMode } from '../types'
 import { calculateImageSize, type SizeTier } from './size'
 import { getAmazonMarketplace, type AmazonMarketplaceId } from './amazonMarketplaces'
 
 export type AmazonPlannerMode = 'listing' | 'aplus'
-export type CommercePlannerPlatform = 'amazon' | 'tiktok'
+export type CommercePlannerPlatform = 'amazon' | 'tiktok' | 'ozon'
 export type TiktokDesignType = 'main' | 'detail'
 export type { AmazonStyleDensityMode } from '../types'
 export type APlusContentType = 'standard' | 'standard-large' | 'premium' | 'mobile'
@@ -304,6 +305,7 @@ export function isAmazonListingMainSlot(slot?: string | null): boolean {
 
 export function isCommerceMainSlot(platform: CommercePlannerPlatform, slot?: string | null): boolean {
   const normalized = slot?.trim().toUpperCase()
+  if (platform === 'ozon') return normalized === 'OZ01'
   if (platform === 'amazon') return normalized === 'MAIN'
   return normalized === 'TTM01'
 }
@@ -372,6 +374,18 @@ export function buildAmazonPlanPrompt(
       ? { seriesStyleGuide: null, styleReferenceAttached: false, mandatoryRules: AMAZON_MAIN_GENERATION_RULES }
       : {}),
     additionalGuidance: isMain ? null : getAmazonMarketplacePromptGuidance(plan.marketplaceId),
+  })
+}
+
+export function buildOzonPlanPrompt(plan: Parameters<typeof buildTiktokPlanPrompt>[0]): string {
+  return formatPromptBlock({
+    ...plan,
+    additionalGuidance: OZON_IMAGE_RULES,
+    styleDensityGuides: {
+      rich: 'Use a polished Ozon supplementary image with a clear hierarchy, one factual benefit and concise readable Russian copy. Keep the product dominant and leave generous spacing.',
+      minimal:
+        'Use a minimal Ozon composition, generous whitespace, a dominant product and at most one short factual Russian caption.',
+    },
   })
 }
 

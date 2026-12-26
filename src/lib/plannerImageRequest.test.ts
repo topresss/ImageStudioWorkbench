@@ -104,6 +104,17 @@ describe('final planner requests', () => {
     expect(second.styleIndex).toBe(1)
   })
 
+  it('retains Ozon rules and applies the style board only to supplementary images', () => {
+    const main = buildPlannerImageRequest({ ...base, platform: 'ozon', plan: { ...base.plan, slot: 'OZ01' } })
+    const detail = buildPlannerImageRequest({ ...base, platform: 'ozon', plan: { ...base.plan, slot: 'OZ02' } })
+    expect(main.prompt).toContain('Ozon product image production requirements:')
+    expect(main.prompt).toContain('3:4 portrait')
+    expect(main.ids).toEqual(['product'])
+    expect(main.prompt).not.toContain('Series style guide:')
+    expect(detail.prompt).toContain('Russian Cyrillic')
+    expect(detail.ids).toEqual(['product', 'style'])
+  })
+
   it('blocks changed facts, missing references, additions and changes to image order', () => {
     const source: PlannerSource = { listingText: 'The real product', referenceImageIds: ['front', 'back'] }
     expect(getPlannerSourceIssue(source, 'The real product', ['front', 'back'])).toBe('')

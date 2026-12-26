@@ -1,4 +1,6 @@
-﻿import {
+import { isAgnesImage20Profile } from '../lib/agnesImageApi'
+import { isAgnesPlannerProfile, getPlannerCompatibilityError } from '../lib/plannerCompatibility'
+import {
   type DragEvent,
   type ReactNode,
   useEffect,
@@ -39,7 +41,6 @@ import {
   getAPlusModuleUploadSize,
   insertAPlusModuleSpecAfter,
   isCommerceMainSlot,
-  isAmazonListingMainSlot,
   isAPlusTextModule,
   MAX_A_PLUS_MODULE_COUNT,
   MIN_A_PLUS_MODULE_COUNT,
@@ -56,6 +57,7 @@ import {
   type CommercePlannerPlatform,
   type TiktokDesignType,
 } from '../lib/listingPlanner'
+import { getOzonPlannerChecks } from '../lib/ozonKnowledge'
 import type { PlannerApiResult } from '../lib/listingPlannerApi'
 import { DEFAULT_AMAZON_MARKETPLACE_ID, type AmazonMarketplaceId } from '../lib/amazonMarketplaces'
 import { getAllAmazonPlannerSessions, storeImage } from '../lib/db'
@@ -262,6 +264,7 @@ export default function AmazonPlanner({
     workspaceDraft.aPlusModuleSpecsByType,
   )
   const [listingText, setListingText] = useState(workspaceDraft.listingText)
+  const [plannerSendReferences, setPlannerSendReferences] = useState(true)
   const [plannedSource, setPlannedSource] = useState<PlannerSource | null>(
     () =>
       workspaceDraft.plannedSource ??
@@ -276,6 +279,7 @@ export default function AmazonPlanner({
     aplus: string
     tiktokMain: string
     tiktokDetail: string
+    ozon?: string
   }>(workspaceDraft.seriesStyleGuides)
   const [styleCandidates, setStyleCandidates] = useState<AmazonStyleCandidate[]>(workspaceDraft.styleCandidates)
   const [styleImages, setStyleImages] = useState<StyleImageState[]>(workspaceDraft.styleImages)
@@ -435,13 +439,15 @@ export default function AmazonPlanner({
 
   const isPlannerRequestBusy = isPlanning
   const activeWorkflow: TaskWorkflow =
-    plannerPlatform === 'tiktok'
-      ? tiktokDesignType === 'detail'
-        ? 'tiktok-detail'
-        : 'tiktok-main'
-      : plannerMode === 'aplus'
-        ? 'amazon-aplus'
-        : 'amazon-listing'
+    plannerPlatform === 'ozon'
+      ? 'ozon-listing'
+      : plannerPlatform === 'tiktok'
+        ? tiktokDesignType === 'detail'
+          ? 'tiktok-detail'
+          : 'tiktok-main'
+        : plannerMode === 'aplus'
+          ? 'amazon-aplus'
+          : 'amazon-listing'
   const getProjectSlotId = (slot: string) =>
     projectSlotId(
       { plannerPlatform, marketplaceId, plannerMode, tiktokDesignType, aPlusType, currentPlannerSessionId },
@@ -463,13 +469,15 @@ export default function AmazonPlanner({
     selectedAPlusPlanIndex == null ? null : (aPlusPlansWithSizes[selectedAPlusPlanIndex] ?? null)
   const selectedAPlusText = selectedAPlusPlan ? formatAPlusModuleText(selectedAPlusPlan) : ''
   const activeSeriesStyleGuide =
-    plannerPlatform === 'tiktok'
-      ? tiktokDesignType === 'detail'
-        ? seriesStyleGuides.tiktokDetail
-        : seriesStyleGuides.tiktokMain
-      : plannerMode === 'aplus'
-        ? seriesStyleGuides.aplus
-        : seriesStyleGuides.listing
+    plannerPlatform === 'ozon'
+      ? (seriesStyleGuides.ozon ?? '')
+      : plannerPlatform === 'tiktok'
+        ? tiktokDesignType === 'detail'
+          ? seriesStyleGuides.tiktokDetail
+          : seriesStyleGuides.tiktokMain
+        : plannerMode === 'aplus'
+          ? seriesStyleGuides.aplus
+          : seriesStyleGuides.listing
   const activeStyleCandidates = styleCandidates
   const customStyleImage =
     styleImages.find((image) => image.candidateIndex === CUSTOM_STYLE_CANDIDATE_INDEX && image.status === 'done') ??
@@ -536,7 +544,9 @@ export default function AmazonPlanner({
   const plannerProfileValidation = plannerProfile
     ? validateApiProfile(plannerProfile)
     : '未选择支持 Chat Completions 或 Responses API 的 AI 策划配置'
-  const plannerApiLabel = plannerProfile ? getApiModeLabel(plannerProfile.apiMode) : 'Responses API'
+  const plannerApiLabel = plannerProfile
+    ? getApiModeLabel(isAgnesPlannerProfile(plannerProfile) ? 'chat' : plannerProfile.apiMode)
+    : 'Responses API'
   const plannerModelOptions = [
     ...(plannerProfile?.availableModels ?? []).map((model) => ({ label: model, value: model })),
     ...(plannerProfile?.model &&
@@ -556,16 +566,23 @@ export default function AmazonPlanner({
     : '未找到支持 Images API 或 OpenRouter 图片模型的生图配置'
   const listingTargetSize = resolution === '4k' ? '4096x4096' : '2048x2048'
   const targetSize =
-    plannerPlatform === 'tiktok'
-      ? tiktokDesignType === 'detail'
-        ? resolution === '4k'
-          ? '2880x3840'
-          : '1536x2048'
-        : listingTargetSize
-      : plannerMode === 'aplus' && selectedAPlusPlan
-        ? selectedAPlusPlan.generationSize
-        : listingTargetSize
-  const generationParamLabel = `${DEFAULT_PARAMS.output_format.toUpperCase()} / ${DEFAULT_PARAMS.quality} / 压缩率${DEFAULT_PARAMS.output_compression}`
+    plannerPlatform === 'ozon'
+      ? resolution === '4k'
+        ? '2448x3264'
+        : '1536x2048'
+      : plannerPlatform === 'tiktok'
+        ? tiktokDesignType === 'detail'
+          ? resolution === '4k'
+            ? '2880x3840'
+            : '1536x2048'
+          : listingTargetSize
+        : plannerMode === 'aplus' && selectedAPlusPlan
+          ? selectedAPlusPlan.generationSize
+          : listingTargetSize
+  const generationParamLabel =
+    imageGenerationProfile && isAgnesImage20Profile(imageGenerationProfile)
+      ? 'Agnes 原生图片输出；不发送通用质量、压缩率参数'
+      : `${DEFAULT_PARAMS.output_format.toUpperCase()} / ${DEFAULT_PARAMS.quality} / 压缩率${DEFAULT_PARAMS.output_compression}`
   const visiblePlanCount = plannerMode === 'aplus' ? aPlusPlansWithSizes.length : imagePlans.length
   const visiblePlanIndex = plannerMode === 'aplus' ? selectedAPlusPlanIndex : selectedPlanIndex
   const actionSlot = plannerMode === 'aplus' ? selectedAPlusPlan?.slot : selectedPlan?.slot
@@ -645,7 +662,9 @@ export default function AmazonPlanner({
               : `先准备当前 ${actionSlot ?? '当前'} ${actionKindLabel}生图提示词`)
   const mainStyleGuidance =
     isMainListingPlan && !styleReferenceAppliesToPlan
-      ? plannerPlatform === 'tiktok'
+      ? plannerPlatform === 'ozon'
+        ? 'OZ01 主图不附加风格板；附图使用已选风格。'
+        : plannerPlatform === 'tiktok'
         ? hasStyleReference
           ? 'TTM01 主图不附加风格板；其余主图会使用已选风格。'
           : 'TTM01 主图不附加风格板；其余主图可先生成并选择风格板。'
@@ -689,7 +708,7 @@ export default function AmazonPlanner({
         : imagePlans.some((plan) => !isCommerceMainSlot('tiktok', plan.slot))
       : plannerMode === 'aplus'
         ? hasPlanOptions
-        : imagePlans.some((plan) => !isAmazonListingMainSlot(plan.slot))
+        : imagePlans.some((plan) => !isCommerceMainSlot(plannerPlatform, plan.slot))
   const guideState: PlannerGuideState = !hasUsablePlannerProfile
     ? {
         target: 'planner-api',
@@ -739,21 +758,23 @@ export default function AmazonPlanner({
   const planListGuideActive = guideState.target === 'plan-list'
   const actionBarGuideActive = guideState.target === 'action-bar'
   const checks =
-    plannerMode === 'aplus'
-      ? getAmazonAPlusComplianceChecks(
-          draft,
-          selectedAPlusPlan,
-          aPlusType,
-          inputImages.length,
-          usesStyleReferenceForActivePlan,
-        )
-      : getAmazonListingPlannerChecks(
-          draft,
-          targetSize,
-          inputImages.length,
-          usesStyleReferenceForActivePlan,
-          styleReferenceAppliesToPlan,
-        )
+    plannerPlatform === 'ozon'
+      ? getOzonPlannerChecks(targetSize, inputImages.length)
+      : plannerMode === 'aplus'
+        ? getAmazonAPlusComplianceChecks(
+            draft,
+            selectedAPlusPlan,
+            aPlusType,
+            inputImages.length,
+            usesStyleReferenceForActivePlan,
+          )
+        : getAmazonListingPlannerChecks(
+            draft,
+            targetSize,
+            inputImages.length,
+            usesStyleReferenceForActivePlan,
+            styleReferenceAppliesToPlan,
+          )
   const atImageLimit = inputImages.length >= API_MAX_IMAGES
 
   const { savePlannerSession, updateCurrentPlannerSession, deletePlannerSessionHistory } = useAmazonPlannerController(
@@ -907,6 +928,7 @@ export default function AmazonPlanner({
         workflow: activeWorkflow,
         amazonSlot: plan.slot,
         ...(plannerPlatform === 'amazon' ? { marketplaceId } : {}),
+        ...(plannerPlatform === 'ozon' ? { platform: 'ozon' as const } : {}),
         ...(plannerPlatform === 'tiktok' ? { platform: 'tiktok', tiktokDesignType } : {}),
         ...(plannerMode === 'aplus' ? { aPlusType } : {}),
         ...(request.styleImageId ? { styleReferenceImageId: request.styleImageId } : {}),
@@ -1475,13 +1497,15 @@ export default function AmazonPlanner({
       ...(firstPlan?.kind ? { kind: firstPlan.kind } : {}),
     }
     const seriesStyleGuideKey =
-      plannerPlatform === 'tiktok'
-        ? tiktokDesignType === 'detail'
-          ? 'tiktokDetail'
-          : 'tiktokMain'
-        : result.mode === 'aplus'
-          ? 'aplus'
-          : 'listing'
+      plannerPlatform === 'ozon'
+        ? 'ozon'
+        : plannerPlatform === 'tiktok'
+          ? tiktokDesignType === 'detail'
+            ? 'tiktokDetail'
+            : 'tiktokMain'
+          : result.mode === 'aplus'
+            ? 'aplus'
+            : 'listing'
     const nextSeriesStyleGuides = {
       ...seriesStyleGuides,
       [seriesStyleGuideKey]: result.seriesStyleGuide,
@@ -1591,18 +1615,19 @@ export default function AmazonPlanner({
     const controller = new AbortController()
     plannerAbortControllerRef.current = controller
     setIsPlanning(true)
-    setPlanningStage(inputImages.length > 0 ? 'preparing' : 'requesting')
+    setPlanningStage(plannerSendReferences && inputImages.length > 0 ? 'preparing' : 'requesting')
     setPlannerError('')
     try {
-      setIsPreparingReferencePayload(inputImages.length > 0)
+      setIsPreparingReferencePayload(plannerSendReferences && inputImages.length > 0)
       setReferencePayloadNotice('')
       const workflow = await createAmazonPlannerPlan({
         listingText,
         baseDraft: draft,
         profile: plannerProfile,
+        sendReferenceImages: plannerSendReferences,
         referenceImageDataUrls: inputImages.map((image) => image.dataUrl),
+        mode: plannerPlatform !== 'amazon' ? 'listing' : plannerMode,
         referenceImageLabels: inputImages.map((image) => referenceLabels[image.id]?.trim() ?? ''),
-        mode: plannerPlatform === 'tiktok' ? 'listing' : plannerMode,
         platform: plannerPlatform,
         marketplaceId,
         tiktokDesignType,
@@ -1617,11 +1642,20 @@ export default function AmazonPlanner({
         },
       })
       if (controller.signal.aborted) return
-      setReferencePayloadNotice(workflow.referencePayloadNotice)
+      setReferencePayloadNotice(
+        plannerSendReferences
+          ? workflow.referencePayloadNotice
+          : ['本次为纯文字策划，AI 未读取参考图；生成图片时仍保留原有参考图。', workflow.referencePayloadNotice]
+              .filter(Boolean)
+              .join('；'),
+      )
       applyPlannerResult(workflow.result, plannerMode === 'aplus' ? 'A+ AI 策划' : 'AI 策划')
     } catch (err) {
       if (controller.signal.aborted || isAbortError(err)) return
-      setPlannerError(getPlannerFailureDetail(err))
+      setPlannerError(
+        getPlannerCompatibilityError(err, plannerProfile, plannerSendReferences && inputImages.length > 0) ??
+          getPlannerFailureDetail(err),
+      )
       showToast('AI 策划失败，请查看详情', 'error')
     } finally {
       if (plannerAbortControllerRef.current === controller) {
@@ -1671,13 +1705,15 @@ export default function AmazonPlanner({
     }
 
     const platformLabel =
-      plannerPlatform === 'tiktok'
-        ? tiktokDesignType === 'detail'
-          ? 'TikTok 商品详情图'
-          : 'TikTok 商品主图'
-        : plannerMode === 'aplus'
-          ? '亚马逊 A+ 图片'
-          : '亚马逊商品图片'
+      plannerPlatform === 'ozon'
+        ? 'Ozon 俄文商品套图（8 张 · 3:4）'
+        : plannerPlatform === 'tiktok'
+          ? tiktokDesignType === 'detail'
+            ? 'TikTok 商品详情图'
+            : 'TikTok 商品主图'
+          : plannerMode === 'aplus'
+            ? '亚马逊 A+ 图片'
+            : '亚马逊商品图片'
     const productTitle =
       draft.productTitle.trim() || listingText.trim().split(/\r?\n/).find(Boolean)?.slice(0, 80) || '未填写'
 
@@ -1686,6 +1722,7 @@ export default function AmazonPlanner({
       icon: 'info',
       message: [
         `策划板块：${platformLabel}`,
+        `参考图输入：${plannerSendReferences ? '图文策划（有图时发送）' : '纯文字兼容模式，AI 不读取参考图'}`,
         `商品：${productTitle}`,
         `策划配置：${plannerProfile.name}`,
         `模型：${plannerProfile.model}`,
@@ -1909,7 +1946,7 @@ export default function AmazonPlanner({
 
   const clearListingPlan = () => {
     setListingText('')
-    setSeriesStyleGuides({ listing: '', aplus: '', tiktokMain: '', tiktokDetail: '' })
+    setSeriesStyleGuides({ listing: '', aplus: '', tiktokMain: '', tiktokDetail: '', ozon: '' })
     setStyleDensityMode('rich')
     resetPlannerOutputs()
   }
@@ -1939,6 +1976,7 @@ export default function AmazonPlanner({
     setSeriesStyleGuides({
       listing: session.seriesStyleGuides.listing ?? '',
       aplus: session.seriesStyleGuides.aplus ?? '',
+      ozon: session.seriesStyleGuides.ozon ?? '',
       tiktokMain: session.seriesStyleGuides.tiktokMain ?? '',
       tiktokDetail: session.seriesStyleGuides.tiktokDetail ?? '',
     })
@@ -2256,17 +2294,25 @@ export default function AmazonPlanner({
           <div className={`rounded-2xl border p-4 sm:p-5 transition ${getGuidePanelClass(plannerGuideActive)}`}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <div className="text-[15px] font-bold text-[var(--text-1)]">
-                  {plannerMode === 'aplus' ? 'A+ 图片策划' : 'Listing 智能策划'}
+                <div className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                  {plannerPlatform === 'ozon'
+                    ? 'Ozon 俄文套图策划'
+                    : plannerMode === 'aplus'
+                      ? 'A+ 图片策划'
+                      : 'Listing 智能策划'}
                 </div>
-                <div className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
-                  {plannerMode === 'aplus'
-                    ? '粘贴标题、五点描述或品牌说明，生成普通A+ / 标准A+ / 高级A+ / 手机A+模块编排和英文提示词。'
-                    : '粘贴标题、五点描述或产品说明，生成 Main + PT01-PT06 的逐张方案和英文提示词。'}
+                <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  {plannerPlatform === 'ozon'
+                    ? '粘贴商品资料，生成 8 张独立竖图方案：主图、场景、卖点、细节、使用与尺寸；图片文字使用俄文。'
+                    : plannerMode === 'aplus'
+                      ? '粘贴标题、五点描述或品牌说明，生成普通A+ / 标准A+ / 高级A+ / 手机A+模块编排和英文提示词。'
+                      : '粘贴标题、五点描述或产品说明，生成 Main + PT01-PT06 的逐张方案和英文提示词。'}
                 </div>
               </div>
             </div>
             <PlannerInputPanel
+              plannerSendReferences={plannerSendReferences}
+              onPlannerSendReferencesChange={setPlannerSendReferences}
               plannerMode={plannerMode}
               plannerPlatform={plannerPlatform}
               tiktokDesignType={tiktokDesignType}
@@ -2798,7 +2844,7 @@ export default function AmazonPlanner({
             {selectedStyleCandidate && selectedStyleImage?.imageId && (
               <div className="ui-callout ui-callout-accent mt-3 py-2 text-xs leading-relaxed">
                 {isMainListingPlan && !styleReferenceAppliesToPlan
-                  ? `已选择「${selectedStyleCandidate.label}」，但 Amazon MAIN 主图不会附加这张风格板。`
+                  ? `已选择「${selectedStyleCandidate.label}」，但 ${plannerPlatform === 'ozon' ? 'OZ01' : plannerPlatform === 'tiktok' ? 'TTM01' : 'MAIN'} 主图不会附加这张风格板。`
                   : `已选择「${selectedStyleCandidate.label}」。正式生成会附加它，用于统一字体感觉、色板、光影、材质和标注样式；不复制占位文字、版式或商品。${limit < API_MAX_IMAGES ? ` 当前配置的 ${limit} 张输入图片上限包含风格板。` : ' 风格板不占普通上传名额。'}`}
               </div>
             )}
@@ -2823,7 +2869,11 @@ export default function AmazonPlanner({
         )}
         {hasPlanOptions && (
           <div className="planner-stage-footer">
-            <span>选定风格后，可逐张查看方案并生成图片。MAIN 主图保留原有白底规则。</span>
+            <span>
+              {plannerPlatform === 'ozon'
+                ? '逐张生成 3:4 俄文商品图；OZ01 保持完整真实，附图沿用统一风格。'
+                : '选定风格后，可逐张查看方案并生成图片。MAIN 主图保留原有白底规则。'}
+            </span>
             <button type="button" onClick={() => setStage('production')}>
               进入图片制作 →
             </button>

@@ -30,7 +30,6 @@ const DetailModal = lazy(() => import('./components/DetailModal'))
 const Lightbox = lazy(() => import('./components/Lightbox'))
 const MaskEditorModal = lazy(() => import('./components/MaskEditorModal'))
 const CommandPalette = lazy(() => import('./components/CommandPalette'))
-const SupportPromptModal = lazy(() => import('./components/SupportPromptModal'))
 
 function applyAppRoute(route: AppRoute, setFeatureView: (view: AppFeatureView) => void) {
   if (route.view === 'editor' || route.view === 'tagger') {
@@ -58,7 +57,6 @@ export default function App() {
   const detailTaskId = useStore((s) => s.detailTaskId)
   const lightboxImageId = useStore((s) => s.lightboxImageId)
   const maskEditorImageId = useStore((s) => s.maskEditorImageId)
-  const supportPromptOpen = useStore((s) => s.supportPromptOpen)
   const [featureView, setFeatureView] = useState<AppFeatureView>(() => {
     const route = parseAppRoute(window.location.hash)
     if (route.view === 'home') useStore.setState({ appMode: route.mode })
@@ -276,11 +274,6 @@ export default function App() {
         </Suspense>
       )}
       <ImageContextMenu />
-      {supportPromptOpen && (
-        <Suspense fallback={null}>
-          <SupportPromptModal />
-        </Suspense>
-      )}
     </div>
   )
 }

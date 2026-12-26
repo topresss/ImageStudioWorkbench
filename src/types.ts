@@ -25,6 +25,7 @@ export type TaskWorkflow =
   | 'amazon-aplus'
   | 'tiktok-main'
   | 'tiktok-detail'
+  | 'ozon-listing'
   | 'seedream-edit'
   | 'gallery'
   | 'agent'
@@ -248,7 +249,7 @@ export interface TaskRecord {
     workflow?: TaskWorkflow
     amazonSlot?: string
     aPlusType?: 'standard' | 'standard-large' | 'premium' | 'mobile'
-    platform?: 'amazon' | 'tiktok'
+    platform?: 'amazon' | 'tiktok' | 'ozon'
     tiktokDesignType?: 'main' | 'detail'
     marketplaceId?: AmazonMarketplaceId
     styleReferenceImageId?: string
@@ -329,7 +330,7 @@ export type AmazonStyleDensityMode = 'rich' | 'minimal'
 export interface AmazonPlannerSession {
   id: string
   title: string
-  platform?: 'amazon' | 'tiktok'
+  platform?: 'amazon' | 'tiktok' | 'ozon'
   marketplaceId?: AmazonMarketplaceId
   tiktokDesignType?: 'main' | 'detail'
   mode: 'listing' | 'aplus'
@@ -348,6 +349,7 @@ export interface AmazonPlannerSession {
     aplus: string
     tiktokMain?: string
     tiktokDetail?: string
+    ozon?: string
   }
   styleCandidates: AmazonPlannerSessionStyleCandidate[]
   styleImages: AmazonPlannerSessionStyleImage[]

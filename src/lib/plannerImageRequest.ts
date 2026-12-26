@@ -4,6 +4,7 @@ import {
   buildAmazonAPlusPlanPrompt,
   buildAmazonPlanPrompt,
   buildTiktokPlanPrompt,
+  buildOzonPlanPrompt,
   isCommerceMainSlot,
   type AmazonPlannerMode,
   type AmazonStyleDensityMode,
@@ -122,14 +123,16 @@ export function buildPlannerImageRequest(options: {
   const builder =
     mode === 'aplus'
       ? buildAmazonAPlusPlanPrompt
-      : platform === 'tiktok'
+      : platform === 'ozon'
+        ? buildOzonPlanPrompt
+        : platform === 'tiktok'
         ? buildTiktokPlanPrompt
         : buildAmazonPlanPrompt
   const prompt = builder({
     ...plan,
     prompt: promptWithLabels,
     negativePrompt: editedNegative ?? plan.negativePrompt,
-    seriesStyleGuide: platform === 'tiktok' && plan.slot === 'TTM01' ? null : options.seriesStyleGuide,
+    seriesStyleGuide: isCommerceMainSlot(platform, plan.slot) ? null : options.seriesStyleGuide,
     marketplaceId: options.marketplaceId,
     styleDensityMode: options.styleDensityMode,
     styleReferenceAttached: Boolean(styleImageId),

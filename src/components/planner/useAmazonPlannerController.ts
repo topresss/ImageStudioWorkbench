@@ -33,6 +33,7 @@ export async function requestAmazonPlannerPlan(options: {
   baseDraft: AmazonPromptDraft
   profile: ApiProfile
   referenceImageDataUrls: string[]
+  sendReferenceImages?: boolean
   referenceImageLabels?: string[]
   mode: AmazonPlannerMode
   platform: CommercePlannerPlatform
@@ -157,11 +158,17 @@ export async function createAmazonPlannerPlan(
   },
 ): Promise<{ result: PlannerApiResult; referencePayloadNotice: string }> {
   options.onStage?.('preparing')
-  const referencePayload = await prepareReferenceImagePayload(options.referenceImageDataUrls, {
-    signal: options.signal,
-  })
+  const referencePayload = await prepareReferenceImagePayload(
+    options.sendReferenceImages === false ? [] : options.referenceImageDataUrls,
+    {
+      signal: options.signal,
+    },
+  )
   const result = await requestAmazonPlannerPlan({ ...options, referenceImageDataUrls: referencePayload.dataUrls })
-  return { result, referencePayloadNotice: referencePayload.notice }
+  return {
+    result,
+    referencePayloadNotice: [referencePayload.notice, result.formatRepairNotice].filter(Boolean).join('；'),
+  }
 }
 
 export type PlannerControllerSnapshot = {
@@ -177,9 +184,9 @@ export type PlannerControllerSnapshot = {
   aPlusModuleSpecsByType: APlusModuleSpecsByType
   resolution: '2k' | '4k'
   referenceImageIds: string[]
+  seriesStyleGuides: { listing: string; aplus: string; tiktokMain: string; tiktokDetail: string; ozon?: string }
   referenceLabels?: Record<string, string>
   slotReferenceImageIds?: Record<string, string[]>
-  seriesStyleGuides: { listing: string; aplus: string; tiktokMain: string; tiktokDetail: string }
   styleCandidates: AmazonStyleCandidate[]
   styleImages: StyleImageState[]
   selectedStyleIndex: number | null

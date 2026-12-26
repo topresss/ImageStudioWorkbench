@@ -270,6 +270,7 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: true,
+      allowedHosts: ['terminal.local'],
     },
     build: {
       chunkSizeWarningLimit: 500,

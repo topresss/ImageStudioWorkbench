@@ -41,10 +41,10 @@ export default function PlannerHeader({
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[var(--text-1)]">
-            {platform === 'tiktok' ? 'TikTok 商品图设计工作台' : AMAZON_WORKBENCH_NAME}
+            {platform === 'ozon' ? 'Ozon 商品图设计工作台' : platform === 'tiktok' ? 'TikTok 商品图设计工作台' : AMAZON_WORKBENCH_NAME}
           </h2>
           <span className="text-xs text-[var(--text-3)]">
-            {platform === 'tiktok' ? '商品主图与详情图策划 · 2K / 4K' : '主图、附图与 A+ 策划 · 2K / 4K'}
+            {platform === 'ozon' ? '俄文 · 3:4 竖版 · 8 张独立套图' : platform === 'tiktok' ? '商品主图与详情图策划 · 2K / 4K' : '主图、附图与 A+ 策划 · 2K / 4K'}
           </span>
         </div>
       </div>
@@ -55,6 +55,7 @@ export default function PlannerHeader({
             [
               ['amazon', 'Amazon'],
               ['tiktok', 'TikTok'],
+              ['ozon', 'Ozon'],
             ] as const
           ).map(([item, label]) => (
             <button

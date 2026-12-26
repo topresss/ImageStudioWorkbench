@@ -1082,6 +1082,35 @@ describe('mask draft lifecycle in store actions', () => {
     })
   })
 
+  it('preserves Ozon project, slot and style when reusing a task', async () => {
+    await putImage({ id: 'ozon-style', dataUrl: 'data:image/png;base64,style' })
+    await reuseConfig(
+      task({
+        prompt: 'Ozon product photograph',
+        category: {
+          projectId: 'ozon-project',
+          projectSlotId: 'ozon-slot',
+          productTitle: 'Термокружка',
+          workflow: 'ozon-listing',
+          platform: 'ozon',
+          amazonSlot: 'OZ02',
+          styleReferenceImageId: 'ozon-style',
+        },
+      }),
+    )
+    useStore.getState().setPrompt('Revised Russian product image')
+    await submitTask()
+    expect(useStore.getState().tasks[0]?.category).toMatchObject({
+      projectId: 'ozon-project',
+      projectSlotId: 'ozon-slot',
+      productTitle: 'Термокружка',
+      workflow: 'ozon-listing',
+      platform: 'ozon',
+      amazonSlot: 'OZ02',
+      styleReferenceImageId: 'ozon-style',
+    })
+  })
+
   it('preserves reused TikTok category on the next submit', async () => {
     await reuseConfig(
       task({

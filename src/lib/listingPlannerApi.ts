@@ -1,3 +1,6 @@
+import { parsePlannerJson } from './plannerJson'
+import { isAgnesPlannerProfile, formatPlannerOutputFailure } from './plannerCompatibility'
+import { OZON_SLOTS, buildOzonPlannerInstructions } from './ozonKnowledge'
 import type { ApiProfile } from '../types'
 import { formatAmazonAPlusReferenceMaterial, formatAmazonListingReferenceMaterial } from './amazonKnowledge'
 import { getAmazonMarketplace, normalizeAmazonMarketplaceId, type AmazonMarketplaceId } from './amazonMarketplaces'
@@ -43,6 +46,7 @@ export interface PlannerApiResult {
   marketplaceId?: AmazonMarketplaceId
   parsed: ListingParseResult
   seriesStyleGuide: string
+  formatRepairNotice?: string
   styleCandidates: AmazonStyleCandidate[]
   plans: AmazonImagePlan[]
   aPlusPlans: AmazonAPlusPlan[]
@@ -185,8 +189,8 @@ function getTikTokSlots(designType: TiktokDesignType) {
   return designType === 'detail' ? TIKTOK_DETAIL_SLOTS : TIKTOK_MAIN_SLOTS
 }
 
-function createTiktokPlannerSchema(designType: TiktokDesignType) {
-  const slots = getTikTokSlots(designType)
+function createCommerceGallerySchema(designType: TiktokDesignType, platform: CommercePlannerPlatform = 'tiktok') {
+  const slots = platform === 'ozon' ? OZON_SLOTS : getTikTokSlots(designType)
   return {
     type: 'object',
     additionalProperties: false,
@@ -195,7 +199,7 @@ function createTiktokPlannerSchema(designType: TiktokDesignType) {
       sellingPoints: SELLING_POINTS_SCHEMA,
       seriesStyleGuide: {
         type: 'string',
-        description: 'LLM-authored English visual style guide to keep the TikTok Shop image set coherent.',
+        description: 'LLM-authored English visual style guide to keep the selected marketplace image set coherent.',
       },
       styleCandidates: {
         type: 'array',
@@ -302,35 +306,7 @@ function extractFirstBalancedJsonObject(text: string): string | null {
 }
 
 function parsePlannerPayload(text: string): PlannerApiPayload {
-  const trimmed = text.trim()
-  let directError: unknown
-  try {
-    return JSON.parse(trimmed) as PlannerApiPayload
-  } catch (err) {
-    directError = err
-  }
-
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)?.[1]
-  if (fenced) {
-    try {
-      return JSON.parse(fenced.trim()) as PlannerApiPayload
-    } catch {
-      // Fallback to scanning balanced object below
-    }
-  }
-
-  const balanced = extractFirstBalancedJsonObject(trimmed)
-  if (balanced) {
-    try {
-      return JSON.parse(balanced) as PlannerApiPayload
-    } catch {
-      // Fall through to surface original parse failure
-    }
-  }
-
-  throw new Error(
-    `AI 策划返回的 JSON 格式无法解析：${directError instanceof Error ? directError.message : String(directError)}`,
-  )
+  return parsePlannerJson(text) as PlannerApiPayload
 }
 
 function normalizePlan(
@@ -663,6 +639,7 @@ function buildPlannerInstructions(
   marketplaceId?: AmazonMarketplaceId,
   aPlusModuleSpecs?: AmazonAPlusModuleSpec[],
 ) {
+  if (platform === 'ozon') return buildOzonPlannerInstructions(baseDraft)
   if (platform === 'tiktok') return buildTiktokPlannerInstructions(baseDraft, tiktokDesignType)
   return mode === 'aplus'
     ? buildAPlusPlannerInstructions(
@@ -694,10 +671,10 @@ function buildPlannerInputText(
   referenceImageLabels?: string[],
 ) {
   const labelsHint = formatReferenceLabelsHint(referenceImageLabels)
-  if (platform === 'tiktok') {
-    const slots = getTikTokSlots(tiktokDesignType)
+  if (platform === 'tiktok' || platform === 'ozon') {
+    const slots = platform === 'ozon' ? OZON_SLOTS : getTikTokSlots(tiktokDesignType)
     return [
-      `Parse this product copy and produce the TikTok Shop ${tiktokDesignType === 'detail' ? 'detail image' : 'main image'} plan.`,
+      `Parse this product copy and produce the ${platform === 'ozon' ? 'Ozon Russian 3:4 gallery' : 'TikTok Shop'} ${tiktokDesignType === 'detail' ? 'detail image' : 'main image'} plan.`,
       'Use the title and selling points from the pasted text. If a field is uncertain, infer conservatively from the product copy.',
       `Use these image slots exactly: ${slots.join(', ')}.`,
       'If reference images are attached, use them to understand the actual product appearance and included items.',
@@ -798,8 +775,8 @@ function buildChatPlannerSchemaGuide(
   const productFields =
     'product { title, category, brand, color, material, audience, packageIncludes }, sellingPoints string[]'
   const styleFields = 'seriesStyleGuide string, styleCandidates array of exactly 3 style options'
-  if (platform === 'tiktok') {
-    const slots = getTikTokSlots(tiktokDesignType)
+  if (platform === 'tiktok' || platform === 'ozon') {
+    const slots = platform === 'ozon' ? OZON_SLOTS : getTikTokSlots(tiktokDesignType)
     return [
       `Return JSON with: ${productFields}, ${styleFields}, imagePlans array.`,
       `imagePlans must contain exactly ${slots.length} items in this order: ${slots.join(', ')}.`,
@@ -838,7 +815,7 @@ function buildChatPlannerSystemPrompt(
 ) {
   return [
     buildPlannerInstructions(baseDraft, mode, aPlusType, platform, tiktokDesignType, marketplaceId, aPlusModuleSpecs),
-    'Return a valid JSON object only. Do not output Markdown fences, comments, or any text outside the JSON object.',
+    'Return a valid JSON object only. Do not output Markdown fences, comments, or any text outside the JSON object. Start your response with { and end with }.',
     buildChatPlannerSchemaGuide(mode, aPlusType, platform, tiktokDesignType, marketplaceId, aPlusModuleSpecs),
   ].join('\n\n')
 }
@@ -848,6 +825,7 @@ export async function callAmazonPlannerApi(options: {
   baseDraft: AmazonPromptDraft
   profile: ApiProfile
   referenceImageDataUrls?: string[]
+  sendReferenceImages?: boolean
   referenceImageLabels?: string[]
   model?: string
   mode?: AmazonPlannerMode
@@ -861,23 +839,25 @@ export async function callAmazonPlannerApi(options: {
   onStage?: (stage: 'requesting' | 'parsing') => void
 }): Promise<PlannerApiResult> {
   const linkedAbort = createLinkedAbortController(options.profile.timeout, options.signal)
-  const useChatCompletions = options.profile.apiMode === 'chat'
+  const useChatCompletions = isAgnesPlannerProfile(options.profile) || options.profile.apiMode === 'chat'
   const model = options.model?.trim() || resolveLlmModel(options.profile, useChatCompletions)
-  const mode = options.mode ?? 'listing'
   const platform = options.platform ?? 'amazon'
+  const mode = platform === 'amazon' ? (options.mode ?? 'listing') : 'listing'
   const marketplaceId = normalizeAmazonMarketplaceId(options.marketplaceId)
   const tiktokDesignType = options.tiktokDesignType ?? 'main'
   const aPlusType = options.aPlusType ?? 'standard-large'
   const aPlusModuleSpecs = normalizeAPlusModuleSpecs(aPlusType, options.aPlusModuleSpecs)
   const aPlusGenerationTier = options.aPlusGenerationTier ?? '2K'
   const schema =
-    platform === 'tiktok'
-      ? createTiktokPlannerSchema(tiktokDesignType)
+    platform === 'tiktok' || platform === 'ozon'
+      ? createCommerceGallerySchema(tiktokDesignType, platform)
       : mode === 'aplus'
         ? createAPlusPlannerSchema(aPlusModuleSpecs, marketplaceId)
         : createListingPlannerSchema(marketplaceId)
   const inputText = buildPlannerInputText(
-    options.listingText,
+    options.sendReferenceImages === false
+      ? `${options.listingText}\n\n[Text-only planning: no reference images are provided to this request. Use only verified textual product facts. Do not claim to have inspected any reference images or invent missing visual details.]`
+      : options.listingText,
     mode,
     aPlusType,
     platform,
@@ -886,7 +866,7 @@ export async function callAmazonPlannerApi(options: {
     aPlusModuleSpecs,
     options.referenceImageLabels,
   )
-  const referenceImageDataUrls = options.referenceImageDataUrls ?? []
+  const referenceImageDataUrls = options.sendReferenceImages === false ? [] : (options.referenceImageDataUrls ?? [])
   const createRequestBody = (useChat: boolean) =>
     useChat
       ? {
@@ -894,15 +874,19 @@ export async function callAmazonPlannerApi(options: {
           messages: [
             {
               role: 'system',
-              content: buildChatPlannerSystemPrompt(
-                options.baseDraft,
-                mode,
-                aPlusType,
-                platform,
-                tiktokDesignType,
-                marketplaceId,
-                aPlusModuleSpecs,
-              ),
+              content:
+                buildChatPlannerSystemPrompt(
+                  options.baseDraft,
+                  mode,
+                  aPlusType,
+                  platform,
+                  tiktokDesignType,
+                  marketplaceId,
+                  aPlusModuleSpecs,
+                ) +
+                (isAgnesPlannerProfile(options.profile)
+                  ? `\n\nThe complete required output JSON schema follows. Obey all required fields, arrays and slot IDs:\n${JSON.stringify(schema)}`
+                  : ''),
             },
             {
               role: 'user',
@@ -928,17 +912,37 @@ export async function callAmazonPlannerApi(options: {
             format: {
               type: 'json_schema',
               name:
-                platform === 'tiktok'
-                  ? `tiktok_${tiktokDesignType}_image_plan`
-                  : mode === 'aplus'
-                    ? 'amazon_aplus_image_plan'
-                    : 'amazon_listing_image_plan',
+                platform === 'ozon'
+                  ? 'ozon_listing_image_plan'
+                  : platform === 'tiktok'
+                    ? `tiktok_${tiktokDesignType}_image_plan`
+                    : mode === 'aplus'
+                      ? 'amazon_aplus_image_plan'
+                      : 'amazon_listing_image_plan',
               strict: true,
               schema,
             },
           },
           stream: false,
         }
+  const normalizePayload = (text: string): PlannerApiResult => {
+    const payload = parsePlannerPayload(text)
+    if (platform === 'ozon') {
+      if (
+        !Array.isArray(payload.imagePlans) ||
+        payload.imagePlans.length !== OZON_SLOTS.length ||
+        new Set(payload.imagePlans.map((plan) => plan?.slot)).size !== OZON_SLOTS.length ||
+        OZON_SLOTS.some((slot) => !payload.imagePlans!.some((plan) => plan?.slot === slot))
+      )
+        throw new Error('Ozon 策划必须包含 OZ01–OZ08 八个不重复的图片位')
+      payload.imagePlans = OZON_SLOTS.map((slot) => payload.imagePlans!.find((plan) => plan.slot === slot)!)
+      return normalizeListingPlannerApiPayload(payload, [...OZON_SLOTS])
+    }
+    if (platform === 'tiktok') return normalizeListingPlannerApiPayload(payload, [...getTikTokSlots(tiktokDesignType)])
+    return mode === 'aplus'
+      ? normalizeAPlusPlannerApiPayload(payload, aPlusType, aPlusGenerationTier, aPlusModuleSpecs, marketplaceId)
+      : normalizeListingPlannerApiPayload(payload, undefined, marketplaceId)
+  }
   const sendRequest = (useChat: boolean) =>
     postLlmRequest({
       profile: options.profile,
@@ -967,11 +971,68 @@ export async function callAmazonPlannerApi(options: {
       emptyError: 'AI 策划接口未返回文本内容',
       allowNonJsonText: false,
     })
-    const payload = parsePlannerPayload(text)
-    if (platform === 'tiktok') return normalizeListingPlannerApiPayload(payload, [...getTikTokSlots(tiktokDesignType)])
-    return mode === 'aplus'
-      ? normalizeAPlusPlannerApiPayload(payload, aPlusType, aPlusGenerationTier, aPlusModuleSpecs, marketplaceId)
-      : normalizeListingPlannerApiPayload(payload, undefined, marketplaceId)
+    try {
+      return normalizePayload(text)
+    } catch (formatError) {
+      // One bounded correction request for Agnes only. Never retry HTTP/auth
+      // errors here, change models, invent a local plan, or drop input images.
+      if (!isAgnesPlannerProfile(options.profile))
+        throw new Error(
+          formatPlannerOutputFailure({
+            profile: options.profile,
+            model,
+            reason: formatError instanceof Error ? formatError.message : String(formatError),
+            firstText: text,
+            repaired: false,
+            useChat: retriedAsChat || useChatCompletions,
+          }),
+        )
+      linkedAbort.controller.signal.throwIfAborted()
+      const reason = formatError instanceof Error ? formatError.message : String(formatError)
+      options.onStage?.('requesting')
+      const original = createRequestBody(true)
+      linkedAbort.controller.signal.throwIfAborted()
+      const repairedResponse = await postLlmRequest({
+        profile: options.profile,
+        signal: linkedAbort.controller.signal,
+        useChatCompletions: true,
+        body: {
+          ...original,
+          messages: [
+            ...original.messages!,
+            { role: 'assistant', content: text.slice(0, 24000) },
+            {
+              role: 'user',
+              content: `Your previous response failed application validation: ${reason.slice(0, 500)}. Return the ENTIRE corrected plan as a single JSON object matching the system schema. Do not explain the product in prose, use Markdown, or add a preamble. Keep all required slots and prompts complete. Base factual claims only on the ORIGINAL product facts and references; your previous response is not evidence of new product facts. Do not invent measurements. Start with { and end with }.`,
+            },
+          ],
+        },
+      })
+      await assertLlmResponseOk(repairedResponse)
+      options.onStage?.('parsing')
+      const repairedText = await readLlmResponseText(repairedResponse, true, {
+        emptyError: '自动纠正格式时接口未返回内容',
+        allowNonJsonText: false,
+      })
+      try {
+        const result = normalizePayload(repairedText)
+        result.formatRepairNotice =
+          'Agnes 首次返回格式不合要求，已自动纠正一次并通过策划结构校验。请核对商品事实与俄文内容。'
+        return result
+      } catch (correctedFormatError) {
+        throw new Error(
+          formatPlannerOutputFailure({
+            profile: options.profile,
+            model,
+            reason: correctedFormatError instanceof Error ? correctedFormatError.message : String(correctedFormatError),
+            firstText: text,
+            latestText: repairedText,
+            repaired: true,
+            useChat: true,
+          }),
+        )
+      }
+    }
   } catch (error) {
     if (!options.signal?.aborted && linkedAbort.controller.signal.aborted) {
       throw new Error(`AI 策划请求超过 ${options.profile.timeout} 秒，已自动停止。请检查接口状态或提高超时时间。`)

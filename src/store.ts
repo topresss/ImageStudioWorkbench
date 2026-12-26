@@ -215,6 +215,10 @@ function createNextSubmitTaskCategory(task: TaskRecord): NonNullable<TaskRecord[
     : historyCategory.productTitle
   const styleReferenceImageId = task.category?.styleReferenceImageId?.trim()
 
+  if (workflow === 'ozon-listing') {
+    return { ...task.category, productTitle, workflow, platform: 'ozon' }
+  }
+
   if (isTiktokTaskWorkflow(workflow)) {
     const category: NonNullable<TaskRecord['category']> = {
       ...(task.category?.projectId

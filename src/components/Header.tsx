@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
-import { APP_BRAND_NAME, APP_REPOSITORY_URL } from '../lib/appBrand'
-import { getPublicAssetUrl } from '../lib/publicAsset'
+import { APP_BRAND_NAME } from '../lib/appBrand'
 import { useTooltip } from '../hooks/useTooltip'
 import { dismissAllTooltips } from '../lib/tooltipDismiss'
 import {
@@ -16,9 +15,6 @@ import HelpModal from './HelpModal'
 import {
   ChartBarIcon,
   ChevronRightIcon,
-  CloseIcon,
-  FavoriteIcon,
-  GithubIcon,
   HelpCircleIcon,
   InstallIcon,
   MonitorIcon,
@@ -85,7 +81,6 @@ export default function Header({
   const [internalShowHelp, setInternalShowHelp] = useState(false)
   const showHelp = helpOpen ?? internalShowHelp
   const setShowHelp = onHelpOpenChange ?? setInternalShowHelp
-  const [showSupportQr, setShowSupportQr] = useState(false)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isPwaInstalled, setIsPwaInstalled] = useState(() => isDesktopApp || isInstalledPwa())
   const [isStoppingServer, setIsStoppingServer] = useState(false)
@@ -136,17 +131,6 @@ export default function Header({
       window.removeEventListener('appinstalled', handleAppInstalled)
     }
   }, [isDesktopApp])
-
-  useEffect(() => {
-    if (!showSupportQr) return
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowSupportQr(false)
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [showSupportQr])
 
   const handleInstallClick = async () => {
     if (installPrompt) {
@@ -278,35 +262,7 @@ export default function Header({
               <SparklesIcon className="h-3.5 w-3.5" />
             </span>
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-              <h1 className="min-w-0 leading-none">
-                <a
-                  href={APP_REPOSITORY_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${APP_BRAND_NAME} GitHub 仓库`}
-                  className="group inline-flex min-w-0 items-center gap-1.5 rounded-md transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
-                >
-                  <span className="truncate whitespace-nowrap text-[13.5px] font-bold tracking-[-0.02em] text-[var(--text-1)] sm:text-[15.5px]">
-                    <span>跨境</span>
-                    <span className="mx-0.5 text-[var(--accent)]">Image</span>
-                    <span>工作台</span>
-                  </span>
-                  <GithubIcon className="hidden h-3.5 w-3.5 shrink-0 text-[var(--text-3)] opacity-60 transition-opacity group-hover:opacity-100 sm:block" />
-                </a>
-              </h1>
-              <span className="hidden h-3.5 w-px bg-[var(--line-strong)] sm:inline-block" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={() => {
-                  dismissAllTooltips()
-                  setShowSupportQr(true)
-                }}
-                className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--surface-inset)] px-2 text-[11px] font-medium leading-none text-[var(--text-2)] shadow-[inset_0_0_0_1px_var(--line)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--text-1)] active:scale-95"
-                aria-label="打开打赏收款码"
-              >
-                <FavoriteIcon filled className="h-2.5 w-2.5 shrink-0 text-amber-500" />
-                打赏
-              </button>
+              <h1 className="min-w-0 truncate text-[15px] font-bold text-[var(--text-1)]">{APP_BRAND_NAME}</h1>
             </div>
           </div>
 
@@ -540,47 +496,6 @@ export default function Header({
       )}
 
       {showHelp && <HelpModal appMode="gallery" onClose={() => setShowHelp(false)} />}
-      {showSupportQr && (
-        <div
-          data-no-drag-select
-          className="fixed inset-0 z-[90] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="support-qr-title"
-          onClick={() => setShowSupportQr(false)}
-        >
-          <div className="ui-backdrop animate-overlay-in absolute inset-0" />
-          <div
-            className="ui-modal animate-modal-in relative z-10 w-full max-w-[460px] p-5 sm:p-6"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <div id="support-qr-title" className="text-base font-bold text-[var(--text-1)]">
-                  打赏支持
-                </div>
-                <div className="mt-0.5 text-xs text-[var(--text-3)]">微信 / 支付宝扫码，感谢鼓励持续更新</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowSupportQr(false)}
-                className="ui-icon-btn ui-icon-btn-sm"
-                aria-label="关闭打赏收款码"
-              >
-                <CloseIcon className="h-[18px] w-[18px]" />
-              </button>
-            </div>
-            <div className="ui-inset p-3.5 sm:p-4">
-              <img
-                src={getPublicAssetUrl('support-wechat-pay-qr.png')}
-                alt="打赏收款码"
-                className="mx-auto aspect-square w-full max-w-[400px] rounded-xl bg-white object-contain shadow-sm"
-                draggable={false}
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </>
   )
 }

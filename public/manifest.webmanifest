@@ -1,7 +1,7 @@
 {
-  "name": "跨境Image工作台",
-  "short_name": "跨境Image",
-  "description": "跨境电商产品图片生成工作台",
+  "name": "跨境商品图工作台",
+  "short_name": "跨境商品图",
+  "description": "Amazon、TikTok Shop 与 Ozon 商品图策划、生成和导出工作台",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

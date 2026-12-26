@@ -56,6 +56,7 @@ export default function SearchBar() {
       { label: 'A+ 图', value: 'amazon-aplus' },
       { label: 'TikTok 商品主图', value: 'tiktok-main' },
       { label: 'TikTok 商品详情图', value: 'tiktok-detail' },
+      { label: 'Ozon 商品套图', value: 'ozon-listing' },
       { label: '普通生图', value: 'gallery' },
       ...(hasAgentTasks || filterWorkflow === 'agent' ? [{ label: 'Agent (legacy)', value: 'agent' }] : []),
     ],

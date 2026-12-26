@@ -373,7 +373,7 @@ function parseResponsesImageResults(
   return results
 }
 
-async function parseImagesApiResponse(
+export async function parseImagesApiResponse(
   payload: ImageApiResponse,
   mime: string,
   signal?: AbortSignal,

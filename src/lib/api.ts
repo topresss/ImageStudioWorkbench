@@ -1,3 +1,4 @@
+import { callAgnesImage20Api, isAgnesImage20Profile } from './agnesImageApi'
 import { getActiveApiProfile, getCustomProviderDefinition, isAliyunQwenImageProfile } from './apiProfiles'
 import { callFalAiImageApi } from './falAiImageApi'
 import { callOpenAICompatibleImageApi } from './openaiCompatibleImageApi'
@@ -12,6 +13,7 @@ export async function callImageApi(opts: CallApiOptions): Promise<CallApiResult>
   const profile = getActiveApiProfile(opts.settings)
   const prompt = appendOutputResolutionToPrompt(opts.prompt, opts.params.size)
   const requestOpts = prompt === opts.prompt ? opts : { ...opts, prompt }
+  if (isAgnesImage20Profile(profile)) return callAgnesImage20Api(requestOpts, profile)
   if (profile.provider === 'fal') return callFalAiImageApi(requestOpts, profile)
   if (profile.provider === 'volcengine') return callVolcengineImageApi(requestOpts, profile)
   if (isAliyunQwenImageProfile(profile)) return callAliyunQwenImageApi(requestOpts, profile)

@@ -126,6 +126,8 @@ export function getWorkflowLabel(workflow: TaskWorkflow) {
       return 'Listing 图'
     case 'amazon-aplus':
       return 'A+ 图'
+    case 'ozon-listing':
+      return 'Ozon 商品套图'
     case 'tiktok-main':
       return 'TikTok 商品主图'
     case 'tiktok-detail':

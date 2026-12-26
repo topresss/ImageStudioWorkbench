@@ -1,3 +1,5 @@
+import { isAgnesPlannerProfile } from '../../lib/plannerCompatibility'
+import { OZON_SOURCES } from '../../lib/ozonKnowledge'
 import type { ChangeEvent } from 'react'
 import type {
   APlusContentType,
@@ -14,6 +16,8 @@ import Select from '../Select'
 type PlannerModelOption = { label: string; value: string | number }
 
 type PlannerInputPanelProps = {
+  plannerSendReferences: boolean
+  onPlannerSendReferencesChange: (value: boolean) => void
   plannerMode: AmazonPlannerMode
   plannerPlatform: CommercePlannerPlatform
   tiktokDesignType: TiktokDesignType
@@ -47,6 +51,8 @@ type PlannerInputPanelProps = {
 }
 
 export default function PlannerInputPanel({
+  plannerSendReferences,
+  onPlannerSendReferencesChange,
   plannerMode,
   plannerPlatform,
   tiktokDesignType,
@@ -85,6 +91,36 @@ export default function PlannerInputPanel({
   return (
     <>
       {plannerGuideActive && <div className={`${guideHintClass} mt-3`}>{guideMessage}</div>}
+      {plannerPlatform === 'ozon' && (
+        <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-3 text-xs leading-relaxed text-blue-900 dark:border-blue-300/20 dark:bg-blue-400/10 dark:text-blue-100">
+          <strong>Ozon 俄罗斯站 · 8 张独立商品图 · 3:4 · 俄文文案</strong>
+          <p className="mt-1">
+            主图完整展示商品；附图展示场景、卖点、细节、使用与尺寸。主图默认无水印、无促销文字；不编造参数。8
+            张为本工作台默认方案。
+          </p>
+          <p className="mt-1">
+            支持格式 JPEG/JPG/PNG/HEIC/WEBP，单张不超过 10 MB；服装、鞋和配饰最低
+            900×1200。生成后需人工核对成片与具体类目要求。
+          </p>
+          <div className="mt-2 flex flex-wrap gap-3 underline">
+            <a href={OZON_SOURCES.chinese} target="_blank" rel="noreferrer">
+              中文官方文档入口
+            </a>
+            <a href={OZON_SOURCES.migrated} target="_blank" rel="noreferrer">
+              迁移后的官方帮助
+            </a>
+            <a href={OZON_SOURCES.photography} target="_blank" rel="noreferrer">
+              官方图片要求
+            </a>
+            <a href={OZON_SOURCES.portrait} target="_blank" rel="noreferrer">
+              官方 3:4 说明
+            </a>
+          </div>
+          <p className="mt-1 opacity-75">
+            核对日期：2026-10-31。中文页面暂不可读取；以上按可访问的官方说明整理，具体类目以卖家后台最新规则为准。
+          </p>
+        </div>
+      )}
       {plannerPlatform === 'tiktok' && (
         <div className="mt-3 rounded-lg border border-pink-200/80 bg-pink-50/75 px-3 py-2 text-xs leading-relaxed text-pink-800 dark:border-pink-400/20 dark:bg-pink-500/10 dark:text-pink-200">
           {tiktokDesignType === 'detail'
@@ -117,7 +153,7 @@ export default function PlannerInputPanel({
       <div className={`mt-3.5 rounded-xl transition ${getGuideFocusClass('planner-input')}`}>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <label htmlFor="planner-listing-input" className={`${labelClass} !mb-0`}>
-            {plannerMode === 'aplus' ? '标题 / 五点描述 / 品牌说明' : '标题 / 五点描述'}
+            {plannerPlatform === 'ozon' ? '商品名称 / 卖点 / 规格 / 尺寸 / 包装清单' : plannerMode === 'aplus' ? '标题 / 五点描述 / 品牌说明' : '标题 / 五点描述'}
           </label>
           {trimmedLength > 0 && (
             <span className="text-[11px] font-medium tabular-nums text-[var(--text-3)]">
@@ -132,11 +168,34 @@ export default function PlannerInputPanel({
           disabled={isBusy}
           className={`${fieldClass} min-h-[168px] resize-y`}
           placeholder={
-            plannerMode === 'aplus'
-              ? 'Title: ...\n\nAbout this item\n- Bullet 1...\n- Bullet 2...\n\nBrand story / tone: ...'
-              : 'Title: ...\n\nAbout this item\n- Bullet 1...\n- Bullet 2...\n- Bullet 3...\n- Bullet 4...\n- Bullet 5...'
+            plannerPlatform === 'ozon'
+              ? '商品名称：\n核心卖点：\n颜色 / 材质：\n尺寸 / RU 尺码（已核实）：\n包装清单与数量：\n适用人群 / 使用场景：'
+              : plannerMode === 'aplus'
+                ? 'Title: ...\n\nAbout this item\n- Bullet 1...\n- Bullet 2...\n\nBrand story / tone: ...'
+                : 'Title: ...\n\nAbout this item\n- Bullet 1...\n- Bullet 2...\n- Bullet 3...\n- Bullet 4...\n- Bullet 5...'
           }
         />
+      </div>
+      <div className="mt-3 rounded-xl border border-gray-200 p-3 text-xs text-gray-600 dark:border-white/10 dark:text-gray-300">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={plannerSendReferences}
+            disabled={isBusy}
+            onChange={(event) => onPlannerSendReferencesChange(event.target.checked)}
+          />
+          策划时发送参考图
+        </label>
+        <p className="mt-1 leading-relaxed">
+          {plannerSendReferences
+            ? '图文策划：将上传的参考图发送给策划模型。若接口报 unknown / image_url 错误，可关闭此项排查。'
+            : '纯文字兼容模式：AI 不读取参考图，请补全商品外观、数量和尺寸。原图仍保留给后续生图使用。'}
+        </p>
+        {plannerProfile && isAgnesPlannerProfile(plannerProfile) && (
+          <p className="mt-1 leading-relaxed text-blue-600 dark:text-blue-300">
+            Agnes 策划使用 Chat Completions；若返回格式不合要求，会额外请求纠正一次，仍失败时停止。
+          </p>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div
